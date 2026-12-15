@@ -1,0 +1,15 @@
+# Runtime SQLite database files
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Dependencies & environment
+node_modules/
+.env
+.env.local
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

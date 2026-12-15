@@ -1,0 +1,13 @@
+{
+  "name": "server-room-management",
+  "version": "1.0.0",
+  "description": "Phần mềm quản lý phòng server - Ghi nhận nhiệt độ, độ ẩm, thời gian kiểm tra và xác nhận người kiểm tra",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --no-warnings server.js",
+    "test": "node --no-warnings --test tests/api.test.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

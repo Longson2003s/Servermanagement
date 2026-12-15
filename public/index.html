@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản Lý Phòng Server - Nhật Ký Nhiệt Độ &amp; Độ Ẩm</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- LOGIN VIEW -->
+  <section id="login-view" class="login-screen">
+    <div class="login-card">
+      <div class="brand-header">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="18" height="7" rx="1.5"></rect>
+            <circle cx="7" cy="6.5" r="1" fill="currentColor"></circle>
+            <circle cx="7" cy="17.5" r="1" fill="currentColor"></circle>
+            <line x1="11" y1="6.5" x2="17" y2="6.5"></line>
+            <line x1="11" y1="17.5" x2="17" y2="17.5"></line>
+          </svg>
+        </div>
+        <div>
+          <h1>Quản Lý Phòng Server</h1>
+          <p class="subtitle">Hệ thống ghi nhận nhiệt độ, độ ẩm &amp; xác nhận kiểm tra</p>
+        </div>
+      </div>
+
+      <form id="login-form" class="form-stack">
+        <div class="field">
+          <label for="login-username">Tên đăng nhập</label>
+          <input id="login-username" name="username" type="text" autocomplete="username" placeholder="Nhập tên đăng nhập (VD: kythuat1)" required>
+        </div>
+        <div class="field">
+          <label for="login-password">Mật khẩu</label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required>
+        </div>
+        <div id="login-error" class="alert alert-danger hidden"></div>
+        <button type="submit" id="login-submit" class="btn btn-primary btn-block">Đăng nhập hệ thống</button>
+      </form>
+
+      <div class="login-hint">
+        <strong>Tài khoản khởi tạo mặc định:</strong>
+        <ul>
+          <li>Quản trị viên: <code>admin</code> / <code>admin123</code></li>
+          <li>Nhân viên kiểm tra: <code>kythuat1</code> / <code>123456</code> hoặc <code>kythuat2</code> / <code>123456</code></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN APPLICATION SHELL -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="topbar no-print">
+      <div class="topbar-left">
+        <div class="brand-mini">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="18" height="7" rx="1.5"></rect>
+            <circle cx="7" cy="6.5" r="1" fill="currentColor"></circle>
+            <circle cx="7" cy="17.5" r="1" fill="currentColor"></circle>
+          </svg>
+          <div>
+            <div id="header-room-name" class="brand-title">Phòng Server Chính</div>
+            <div id="header-room-location" class="brand-sub">Giám sát môi trường phòng máy</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="live-clock" title="Giờ hệ thống hiện tại">
+          <span class="dot-live"></span>
+          <span id="live-clock-text">--:--:--</span>
+        </div>
+        <div class="user-chip">
+          <div class="user-avatar" id="user-avatar">NV</div>
+          <div class="user-meta">
+            <div id="user-fullname" class="user-name">-</div>
+            <div id="user-role-code" class="user-sub">-</div>
+          </div>
+        </div>
+        <button id="btn-open-password" class="btn btn-ghost btn-sm" type="button" title="Đổi mật khẩu">Đổi MK</button>
+        <button id="btn-logout" class="btn btn-outline btn-sm" type="button">Đăng xuất</button>
+      </div>
+    </header>
+
+    <nav class="tab-nav no-print" aria-label="Điều hướng chính">
+      <div class="container tab-nav-inner">
+        <button class="tab-btn active" data-tab="record" type="button">Ghi nhận kiểm tra</button>
+        <button class="tab-btn" data-tab="history" type="button">Nhật ký kiểm tra</button>
+        <button class="tab-btn hidden" id="nav-admin-tab" data-tab="admin" type="button">Quản trị hệ thống</button>
+      </div>
+    </nav>
+
+    <main class="container main-content">
+      <!-- TAB 1: RECORD INSPECTION + OVERVIEW -->
+      <section id="tab-record" class="tab-panel">
+        <!-- Summary Cards -->
+        <div class="stats-grid no-print">
+          <div class="stat-card">
+            <div class="stat-label">Nhiệt độ gần nhất</div>
+            <div class="stat-value-row">
+              <span id="stat-latest-temp" class="stat-value">--</span>
+              <span id="stat-temp-badge" class="badge badge-muted">Chưa có</span>
+            </div>
+            <div id="stat-temp-range" class="stat-hint">Ngưỡng chuẩn: 18°C – 27°C</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-label">Độ ẩm gần nhất</div>
+            <div class="stat-value-row">
+              <span id="stat-latest-humidity" class="stat-value">--</span>
+              <span id="stat-humidity-badge" class="badge badge-muted">Chưa có</span>
+            </div>
+            <div id="stat-humidity-range" class="stat-hint">Ngưỡng chuẩn: 40% – 60% RH</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-label">Lượt kiểm tra hôm nay</div>
+            <div class="stat-value-row">
+              <span id="stat-today-count" class="stat-value">0</span>
+              <span class="badge badge-info">Đã xác nhận</span>
+            </div>
+            <div id="stat-latest-meta" class="stat-hint">Chưa có lượt kiểm tra nào</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-label">Cảnh báo (7 ngày)</div>
+            <div class="stat-value-row">
+              <span id="stat-warning-count" class="stat-value">0</span>
+              <span id="stat-total-count" class="badge badge-muted">Tổng: 0</span>
+            </div>
+            <div class="stat-hint">Lượt vượt ngưỡng nhiệt độ / độ ẩm</div>
+          </div>
+        </div>
+
+        <div class="record-layout">
+          <!-- Inspection Form Card -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Phiếu ghi nhận kiểm tra phòng server</h2>
+                <p class="card-desc">Nhập thông số đo thực tế, thời gian kiểm tra và ký tên xác nhận.</p>
+              </div>
+              <span id="live-eval-badge" class="badge badge-muted">Chờ nhập thông số</span>
+            </div>
+
+            <form id="inspection-form" class="form-stack">
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="inp-temperature">Nhiệt độ phòng (°C) <span class="req">*</span></label>
+                  <div class="input-unit">
+                    <input id="inp-temperature" name="temperature" type="number" step="0.1" min="-20" max="80" placeholder="VD: 22.5" required>
+                    <span class="unit">°C</span>
+                  </div>
+                  <div id="hint-temperature" class="field-hint">Ngưỡng chuẩn: 18°C – 27°C</div>
+                </div>
+
+                <div class="field">
+                  <label for="inp-humidity">Độ ẩm không khí (% RH) <span class="req">*</span></label>
+                  <div class="input-unit">
+                    <input id="inp-humidity" name="humidity" type="number" step="0.1" min="0" max="100" placeholder="VD: 50.0" required>
+                    <span class="unit">%</span>
+                  </div>
+                  <div id="hint-humidity" class="field-hint">Ngưỡng chuẩn: 40% – 60%</div>
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="inp-checked-at">Thời gian kiểm tra <span class="req">*</span></label>
+                  <div class="input-action">
+                    <input id="inp-checked-at" name="checked_at" type="datetime-local" step="1" required>
+                    <button id="btn-set-now" type="button" class="btn btn-outline btn-sm">Lấy giờ hiện tại</button>
+                  </div>
+                  <div class="field-hint">Hệ thống đồng thời lưu dấu thời gian xác nhận thực tế.</div>
+                </div>
+
+                <div class="field">
+                  <label>Ca kiểm tra <span class="req">*</span></label>
+                  <div class="shift-group" id="shift-group">
+                    <label class="shift-option"><input type="radio" name="shift" value="Sáng" checked><span>Sáng</span></label>
+                    <label class="shift-option"><input type="radio" name="shift" value="Chiều"><span>Chiều</span></label>
+                    <label class="shift-option"><input type="radio" name="shift" value="Tối"><span>Tối</span></label>
+                    <label class="shift-option"><input type="radio" name="shift" value="Đột xuất"><span>Đột xuất</span></label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="inp-notes">Ghi chú tình trạng (tùy chọn)</label>
+                <textarea id="inp-notes" name="notes" rows="2" maxlength="1000" placeholder="VD: 2 máy lạnh hoạt động bình thường, UPS ổn định, không có cảnh báo bất thường..."></textarea>
+              </div>
+
+              <!-- Inspector Confirmation Box -->
+              <div class="confirm-box">
+                <div class="confirm-box-header">
+                  <div>
+                    <h3>Xác nhận người kiểm tra</h3>
+                    <p class="card-desc">Thông tin gắn liền với tài khoản đăng nhập hiện tại.</p>
+                  </div>
+                  <span class="badge badge-success">Tài khoản đã xác thực</span>
+                </div>
+
+                <div class="inspector-identity">
+                  <div><span class="muted">Người kiểm tra:</span> <strong id="confirm-inspector-name">-</strong></div>
+                  <div><span class="muted">Mã nhân viên:</span> <strong id="confirm-inspector-code">-</strong></div>
+                  <div><span class="muted">Chức vụ:</span> <strong id="confirm-inspector-title">-</strong></div>
+                </div>
+
+                <div class="field">
+                  <div class="sig-label-row">
+                    <label for="signature-canvas">Chữ ký trực tiếp trên màn hình <span class="req">*</span></label>
+                    <button id="btn-clear-sig" type="button" class="btn btn-ghost btn-sm">Ký lại</button>
+                  </div>
+                  <div class="signature-wrapper">
+                    <canvas id="signature-canvas" class="signature-canvas" height="160"></canvas>
+                    <div id="signature-placeholder" class="signature-placeholder">Ký tên tại đây (hỗ trợ chuột và cảm ứng)</div>
+                  </div>
+                </div>
+
+                <label class="checkbox-confirm">
+                  <input id="inp-confirmed" type="checkbox" required>
+                  <span>Tôi xác nhận đã trực tiếp kiểm tra thông số nhiệt độ, độ ẩm phòng server tại thời điểm trên và chịu trách nhiệm về dữ liệu ghi nhận.</span>
+                </label>
+              </div>
+
+              <div id="inspection-form-error" class="alert alert-danger hidden"></div>
+
+              <div class="form-actions">
+                <button type="reset" id="btn-reset-form" class="btn btn-outline">Làm mới</button>
+                <button type="submit" id="btn-submit-inspection" class="btn btn-primary btn-lg">Xác nhận &amp; Lưu nhật ký</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Side Column: Trend + Recent Inspections -->
+          <div class="side-stack">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Xu hướng gần đây</h3>
+                  <p class="card-desc">14 lượt kiểm tra mới nhất</p>
+                </div>
+                <div class="chart-legend">
+                  <span class="legend-item"><i class="dot dot-temp"></i>Nhiệt độ</span>
+                  <span class="legend-item"><i class="dot dot-hum"></i>Độ ẩm</span>
+                </div>
+              </div>
+              <div id="trend-chart-container" class="trend-chart"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Kiểm tra gần nhất</h3>
+                  <p class="card-desc">Nhấn để xem biên bản &amp; chữ ký</p>
+                </div>
+                <button id="btn-goto-history" type="button" class="btn btn-ghost btn-sm">Xem tất cả</button>
+              </div>
+              <div id="recent-list" class="recent-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: INSPECTION LOGBOOK HISTORY -->
+      <section id="tab-history" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Nhật ký kiểm tra phòng server</h2>
+              <p class="card-desc" id="print-subtitle">Lịch sử ghi nhận nhiệt độ, độ ẩm và xác nhận của nhân viên trực ca.</p>
+            </div>
+            <div class="header-actions no-print">
+              <button id="btn-export-csv" type="button" class="btn btn-outline btn-sm">Xuất Excel (CSV)</button>
+              <button id="btn-print-log" type="button" class="btn btn-primary btn-sm">In nhật ký</button>
+            </div>
+          </div>
+
+          <form id="filter-form" class="filter-bar no-print">
+            <div class="field">
+              <label for="flt-from">Từ ngày</label>
+              <input id="flt-from" type="date">
+            </div>
+            <div class="field">
+              <label for="flt-to">Đến ngày</label>
+              <input id="flt-to" type="date">
+            </div>
+            <div class="field">
+              <label for="flt-inspector">Người kiểm tra</label>
+              <select id="flt-inspector">
+                <option value="">Tất cả nhân viên</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="flt-status">Trạng thái</label>
+              <select id="flt-status">
+                <option value="">Tất cả</option>
+                <option value="normal">Bình thường</option>
+                <option value="warning">Cảnh báo</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="flt-shift">Ca trực</label>
+              <select id="flt-shift">
+                <option value="">Tất cả</option>
+                <option value="Sáng">Sáng</option>
+                <option value="Chiều">Chiều</option>
+                <option value="Tối">Tối</option>
+                <option value="Đột xuất">Đột xuất</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="flt-keyword">Tìm kiếm</label>
+              <input id="flt-keyword" type="search" placeholder="Ghi chú, mã NV, mã xác thực...">
+            </div>
+            <div class="filter-actions">
+              <button type="submit" class="btn btn-primary btn-sm">Lọc</button>
+              <button type="button" id="btn-clear-filter" class="btn btn-outline btn-sm">Xóa lọc</button>
+            </div>
+          </form>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Mã phiếu</th>
+                  <th>Thời gian kiểm tra</th>
+                  <th>Ca</th>
+                  <th>Nhiệt độ</th>
+                  <th>Độ ẩm</th>
+                  <th>Đánh giá</th>
+                  <th>Người kiểm tra</th>
+                  <th>Xác nhận</th>
+                  <th>Ghi chú</th>
+                  <th class="no-print">Chi tiết</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody">
+                <tr><td colspan="10" class="empty-cell">Đang tải dữ liệu...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar no-print">
+            <div id="pagination-info" class="muted">Hiển thị 0 bản ghi</div>
+            <div class="pagination-buttons">
+              <button id="btn-prev-page" type="button" class="btn btn-outline btn-sm">Trước</button>
+              <span id="pagination-page" class="page-indicator">Trang 1 / 1</span>
+              <button id="btn-next-page" type="button" class="btn btn-outline btn-sm">Sau</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ADMIN (SETTINGS + USERS) -->
+      <section id="tab-admin" class="tab-panel hidden">
+        <div class="admin-grid">
+          <!-- Room & Threshold Settings -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Cấu hình phòng server &amp; ngưỡng cảnh báo</h2>
+                <p class="card-desc">Thiết lập tên phòng máy và dải nhiệt độ, độ ẩm tiêu chuẩn.</p>
+              </div>
+            </div>
+            <form id="settings-form" class="form-stack">
+              <div class="field">
+                <label for="set-room-name">Tên phòng server <span class="req">*</span></label>
+                <input id="set-room-name" type="text" required>
+              </div>
+              <div class="field">
+                <label for="set-room-location">Vị trí / Tầng</label>
+                <input id="set-room-location" type="text">
+              </div>
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="set-temp-min">Nhiệt độ tối thiểu (°C)</label>
+                  <input id="set-temp-min" type="number" step="0.5" required>
+                </div>
+                <div class="field">
+                  <label for="set-temp-max">Nhiệt độ tối đa (°C)</label>
+                  <input id="set-temp-max" type="number" step="0.5" required>
+                </div>
+              </div>
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="set-hum-min">Độ ẩm tối thiểu (%)</label>
+                  <input id="set-hum-min" type="number" step="1" min="0" max="100" required>
+                </div>
+                <div class="field">
+                  <label for="set-hum-max">Độ ẩm tối đa (%)</label>
+                  <input id="set-hum-max" type="number" step="1" min="0" max="100" required>
+                </div>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Lưu cấu hình</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Create User Form -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Thêm tài khoản nhân viên kiểm tra</h2>
+                <p class="card-desc">Cấp tài khoản riêng để ghi nhận và ký xác nhận kiểm tra.</p>
+              </div>
+            </div>
+            <form id="create-user-form" class="form-stack">
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="new-emp-code">Mã nhân viên <span class="req">*</span></label>
+                  <input id="new-emp-code" type="text" placeholder="VD: NV004" required>
+                </div>
+                <div class="field">
+                  <label for="new-username">Tên đăng nhập <span class="req">*</span></label>
+                  <input id="new-username" type="text" placeholder="VD: kythuat3" required>
+                </div>
+              </div>
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="new-fullname">Họ và tên <span class="req">*</span></label>
+                  <input id="new-fullname" type="text" placeholder="VD: Phạm Quốc Bảo" required>
+                </div>
+                <div class="field">
+                  <label for="new-title">Chức vụ</label>
+                  <input id="new-title" type="text" value="Kỹ thuật viên trực ca">
+                </div>
+              </div>
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="new-role">Vai trò</label>
+                  <select id="new-role">
+                    <option value="inspector">Nhân viên kiểm tra</option>
+                    <option value="admin">Quản trị viên</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="new-password">Mật khẩu ban đầu <span class="req">*</span></label>
+                  <input id="new-password" type="password" minlength="6" placeholder="Tối thiểu 6 ký tự" required>
+                </div>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Tạo tài khoản</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Users List -->
+        <div class="card mt-20">
+          <div class="card-header">
+            <div>
+              <h2>Danh sách nhân viên</h2>
+              <p class="card-desc">Quản lý trạng thái hoạt động và đặt lại mật khẩu.</p>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Mã NV</th>
+                  <th>Họ và tên</th>
+                  <th>Tên đăng nhập</th>
+                  <th>Chức vụ</th>
+                  <th>Vai trò</th>
+                  <th>Trạng thái</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="users-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: INSPECTION DETAIL / RECEIPT -->
+  <div id="detail-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title">
+    <div class="modal-backdrop" data-close-modal="detail-modal"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header no-print">
+        <h3 id="detail-modal-title">Biên bản xác nhận kiểm tra</h3>
+        <button type="button" class="btn-icon" data-close-modal="detail-modal" aria-label="Đóng">&times;</button>
+      </div>
+      <div id="detail-modal-body" class="modal-body"></div>
+      <div class="modal-footer no-print">
+        <button id="btn-delete-inspection" type="button" class="btn btn-danger hidden">Xóa bản ghi</button>
+        <div class="spacer"></div>
+        <button id="btn-print-detail" type="button" class="btn btn-outline">In biên bản</button>
+        <button type="button" class="btn btn-primary" data-close-modal="detail-modal">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CHANGE PASSWORD -->
+  <div id="password-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="password-modal-title">
+    <div class="modal-backdrop" data-close-modal="password-modal"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="password-modal-title">Đổi mật khẩu tài khoản</h3>
+        <button type="button" class="btn-icon" data-close-modal="password-modal" aria-label="Đóng">&times;</button>
+      </div>
+      <form id="change-password-form" class="modal-body form-stack">
+        <div class="field">
+          <label for="pw-current">Mật khẩu hiện tại</label>
+          <input id="pw-current" type="password" required>
+        </div>
+        <div class="field">
+          <label for="pw-new">Mật khẩu mới (tối thiểu 6 ký tự)</label>
+          <input id="pw-new" type="password" minlength="6" required>
+        </div>
+        <div class="field">
+          <label for="pw-confirm">Nhập lại mật khẩu mới</label>
+          <input id="pw-confirm" type="password" minlength="6" required>
+        </div>
+        <div class="modal-footer-inline">
+          <button type="button" class="btn btn-outline" data-close-modal="password-modal">Hủy</button>
+          <button type="submit" class="btn btn-primary">Cập nhật mật khẩu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/signature.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
